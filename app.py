@@ -1302,7 +1302,8 @@ class App(ctk.CTk):
         w, note = self.fields[col]
         w.configure(fg_color=STATUS_BG[st], border_color=STATUS_BORDER[st])
         txt = r.notes.get(col, "")
-        if st == E.OK and col not in ("T", "C3") and txt not in ("Ales manual", "Scris de mână"):
+        if st == E.OK and col not in ("T", "C3") and txt not in ("Ales manual", "Scris de mână") \
+                and not txt.startswith(("Găsit în lista oficială", "Completat automat din lista")):
             txt = ""
         note.configure(text=txt, text_color=STATUS_FG[st] if st != E.OK else MUTED)
 
@@ -1366,6 +1367,10 @@ class App(ctk.CTk):
             V.apply_logic(r)
         if col == "B":
             self.apply_date_checks()
+        if col == "J":
+            cands = [f"{c['denumire']}, {c['sector']}" if c.get("sector") else c["denumire"]
+                     for c in getattr(r, "school_candidates", [])]
+            self.fields["J"][0].configure(values=cands or ["(nicio variantă în lista de școli)"])
         for c in ("B", "D", "E", "J", "K", "T", "P", "C3", "M", "VALAB", col):
             self.put(c, r.values.get(c, ""))
             self.paint(c)
@@ -1450,7 +1455,32 @@ class App(ctk.CTk):
             elif not v:
                 st, note = E.ERROR, "Completează unitatea de învățământ"
             else:
-                st, note = E.VERIFY, "Adaugă sectorul (câmpul K)"
+                # scoala scrisa / modificata de mana: o cautam in lista oficiala si completam sectorul.
+                # Un sector pus automat pentru scoala de dinainte nu mai e valabil.
+                if r.notes.get("K", "").startswith(("Completat automat", "Sectorul nu e scris în PDF", "Din lista")):
+                    r.values["K"] = ""
+                best, sure, matches = self.db.best(base)
+                r.school_candidates = [mm[1] for mm in matches if mm[0] >= 0.45]
+                located = best is not None and (best.get("sector") or best.get("judet") == "ILFOV")
+                if located and (sure or matches[0][0] >= 0.85):
+                    sec = best["sector"] or "ILFOV"
+                    r.values["J"] = f"{best['denumire']}, {sec}" if sec != "ILFOV" else best["denumire"]
+                    r.values["K"] = sec
+                    r.status["K"] = E.OK
+                    r.notes["K"] = "Completat automat din lista oficială de școli"
+                    note = f"Găsit în lista oficială de școli ({sec})" + (f". Ai scris: {v}" if E.norm(v) != best["denumire"]
+                                                                       else "")
+                    if best.get("adresa"):
+                        note += f"  ·  adresa: {best['adresa']}"
+                elif r.school_candidates:
+                    st, note = E.VERIFY, "Nu am găsit-o sigur în lista de școli - alege varianta corectă din lista derulantă"
+                    if not r.values.get("K"):
+                        r.status["K"], r.notes["K"] = E.ERROR, "Alege școala din lista derulantă sau scrie sectorul"
+                else:
+                    st, note = E.VERIFY, ("Școala nu e în lista oficială - scrie sectorul în câmpul K "
+                                          "(îl rețin pentru data viitoare)")
+                    if not r.values.get("K"):
+                        r.status["K"], r.notes["K"] = E.ERROR, "Scrie sectorul, de ex. 4 sau SECTOR 4"
         elif col == "C3":
             if not v:
                 st, note = E.ERROR, "Alege din listă ce e selectat la punctul c)"
