@@ -46,6 +46,13 @@ jobs:
             Where-Object { $_.Name -notin @("ron.traineddata", "eng.traineddata", "osd.traineddata") } |
             Remove-Item
 
+      - name: Autotest aplicatie (porneste exe-ul construit)
+        shell: pwsh
+        run: |
+          $p = Start-Process -FilePath "dist\CertificateCES\CertificateCES.exe" -ArgumentList "--selftest", "$PWD\selftest.json" -Wait -PassThru
+          Get-Content selftest.json
+          if ($p.ExitCode -ne 0) { throw "Autotestul a esuat (cod $($p.ExitCode))" }
+
       - name: Installer (Inno Setup)
         shell: pwsh
         run: |

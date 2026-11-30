@@ -1948,5 +1948,38 @@ class SchoolsDialog(ctk.CTkToplevel):
         self.fill()
 
 
+def selftest(out_path: str) -> int:
+    """Verificare rapida a aplicatiei instalate (folosita la construirea installer-ului):
+    gaseste Tesseract + limba romana, citeste un text, incarca lista de scoli si modelul Excel."""
+    import pytesseract
+    from PIL import ImageDraw, ImageFont
+    res = {}
+    try:
+        res["tesseract"] = E.configure_tesseract()
+        img = Image.new("RGB", (1800, 220), "white")
+        d = ImageDraw.Draw(img)
+        try:
+            f = ImageFont.load_default(size=56)
+        except TypeError:
+            f = ImageFont.load_default()
+        d.text((40, 70), "CERTIFICAT DE ORIENTARE ȘCOLARĂ", fill="black", font=f)
+        txt = pytesseract.image_to_string(img, lang="ron")
+        res["ocr"] = txt.strip()
+        res["scoli"] = len(SchoolDB().rows)
+        import excel_writer
+        res["template"] = os.path.isfile(excel_writer.template_path())
+        res["termeni"] = len(V.vocab().words)
+        res["ok"] = ("CERTIFICAT" in txt.upper() and res["scoli"] > 900 and res["template"] and res["termeni"] > 100)
+    except Exception as e:
+        res["error"] = repr(e)
+        res["ok"] = False
+    with open(out_path, "w", encoding="utf-8") as fh:
+        json.dump(res, fh, ensure_ascii=False, indent=1)
+    return 0 if res.get("ok") else 1
+
+
 if __name__ == "__main__":
+    import sys
+    if len(sys.argv) >= 3 and sys.argv[1] == "--selftest":
+        sys.exit(selftest(sys.argv[2]))
     App().mainloop()
