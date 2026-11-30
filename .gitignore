@@ -1,0 +1,13 @@
+__pycache__/
+*.pyc
+build/
+dist/
+Output/
+*.spec
+*.zip
+# date personale - nu se urca niciodata
+*.pdf
+lucru/
+copii_exportati.json
+setari.json
+corecturi_invatate.json

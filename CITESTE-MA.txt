@@ -1,0 +1,126 @@
+CERTIFICATE CES -> EXCEL
+========================
+
+Ce face
+-------
+Citeste PDF-urile scanate (pentru fiecare copil: certificatul de orientare + raportul
+sintetic), extrage datele si le scrie intr-un fisier Excel NOU, cu acelasi cap de tabel
+ca modelul (coloanele A-T), fara diacritice.
+Un PDF poate contine oricati copii. Totul ruleaza local; datele copiilor nu pleaca nicaieri.
+
+Instalare
+---------
+Varianta simpla (recomandata): installer-ul CertificateCES_Setup.exe (contine si Tesseract
+cu limba romana; nu cere drepturi de administrator). Se construieste automat pe GitHub:
+puneti acest folder intr-un depozit GitHub (privat) -> fila Actions -> "Build Windows installer"
+-> Run workflow -> dupa ~10 minute descarcati CertificateCES_Setup.exe din "Artifacts".
+
+Varianta manuala:
+1. Tesseract OCR: https://github.com/UB-Mannheim/tesseract/wiki (bifati "Romanian").
+2. Python 3.12: https://www.python.org/downloads/ (bifati "Add python.exe to PATH").
+3. Dublu-clic pe build.bat -> dist\CertificateCES.exe.
+
+Unde sunt datele
+----------------
+%APPDATA%\CertificateCES  (doar pe acest calculator):
+  lucru\                  lucrarea in curs (copiii, imaginile decupate) - o stergeti voi din
+                          "Mai mult" -> "Sterge lucrarea in curs"; NU se sterge automat
+  setari.json             setarile (folder scaner, ultimul Excel general etc.)
+  copii_exportati.json    registrul copiilor exportati (pentru semnalarea duplicatelor)
+  corecturi_invatate.json corecturile pe care aplicatia le-a invatat de la voi
+  scoli.csv               lista de scoli + scolile completate de voi
+
+Lista de scoli (Bucuresti + Ilfov)
+----------------------------------
+Inclusa: reteaua scolara oficiala 2025-2026 (export SIIIR) - 1.038 unitati din Bucuresti
+si Ilfov, cu sector si adresa. Folosita cand in PDF nu apare sectorul scolii.
+La un an scolar nou: "Lista scoli" -> "Importa lista oficiala" cu exportul actualizat.
+Ce completezi tu in aplicatie (scoala -> sector) se retine automat in scoli.csv.
+
+Adobe Acrobat (optional, in loc de OCR-ul gratuit)
+---------------------------------------------------
+Aplicatia foloseste automat textul deja recunoscut din PDF, daca exista.
+In Acrobat Pro: Instrumente -> Scanare si OCR -> Recunoastere text -> In mai multe fisiere
+(sau "In acest fisier"). La setari alege iesirea "Imagine cu posibilitate de cautare"
+(Searchable Image), NU "Text si imagini editabile" - aplicatia are nevoie de imaginea
+originala ca sa vada ce e taiat, ce e bold si ce casute sunt bifate.
+Salveaza PDF-urile si incarca-le in aplicatie (bifa "Foloseste textul deja recunoscut").
+In aplicatie, sub numele fisierului, scrie cu ce a fost citit fiecare copil.
+Daca un PDF nu are text, aplicatia foloseste automat Tesseract.
+Nr./data certificatului raman scrise de mana - nici Acrobat nu le citeste sigur.
+
+Utilizare - fluxul cel mai rapid
+---------------------------------
+1. "Alege fisiere PDF" / "Alege un folder" (sau folderul scanerului, vezi mai jos) -> "Citeste".
+2. "Numere certificate" (sus): toate numerele scrise de mana intr-un singur ecran.
+   Primul numar e propus automat (urmatorul dupa ultimul exportat), scrieti data o data si
+   apasati Enter -> se numeroteaza consecutiv. Va uitati pe imagini si corectati doar
+   exceptiile (la Enter, numerele de dedesubt se renumeroteaza de la cel corectat).
+3. "Confirma toti copiii verzi" (stanga): toti copiii fara nicio problema, dintr-un clic.
+4. Restul copiilor, unul cate unul:
+   - comutatorul "Arata doar campurile de completat / verificat" ascunde campurile sigure;
+   - cursorul sare singur pe primul camp cu problema; Enter = salveaza si treci la urmatorul
+     camp cu problema; Ctrl+Enter = confirma copilul; Ctrl+sageti = copilul urmator/anterior;
+   - clic pe un camp -> pagina din PDF se deschide si locul campului e incadrat cu portocaliu
+     (se poate opri din "Mai mult").
+5. "Exporta in Excel": intr-un fisier nou SAU adaugat la finalul Excel-ului general existent
+   (se face intai o copie de siguranta; numerotarea continua). Exportul contine si foaia
+   "Verificari": ce s-a citit automat, ce ati modificat, ce nepotriviri ati verificat.
+
+Liste derulante, "ALTA - scrie de mana"
+---------------------------------------
+Sectiunea "Casute bifate pe certificat": masa/special, regim/scolarizare, profesor itinerant
+(DA/NU) si punctul c) de la cerinte educationale speciale. Daca nu sunt recunoscute (rosu/
+galben), le alegeti din lista. Pentru o varianta noua: "ALTA - scrie de mana...".
+Punctul c) = "TULBURARI DE INVATARE" -> coloana T devine automat "OM 3124/2017".
+"Profesor itinerant" si "Certificat valabil pana la" refac automat coloana P.
+
+Folderul scanerului
+-------------------
+"Mai mult" -> "Alege folderul scanerului": aplicatia verifica folderul la 15 secunde si
+arata un buton "N PDF-uri noi de la scaner - citeste-le" (sau le citeste automat, daca bifati).
+
+Excel-uri completate anterior
+-----------------------------
+"Mai mult" -> "Importa Excel-uri completate anterior": aplicatia retine CNP-urile si va
+semnaleaza daca un copil a mai fost trecut (ex. la o reorientare). Exporturile facute din
+aplicatie se adauga automat in registru.
+
+Verificare certificat <-> raport
+--------------------------------
+Pentru fiecare copil, aplicatia compara certificatul cu raportul:
+  - numele copilului si CNP-ul
+  - numarul raportului (certificatul scrie "conform raportului ... nr. X/data")
+  - parintele care a facut cererea (din raport) cu mama/tatal de pe certificat
+  - adresa (strada si numerele) si nivelul
+Sus in formular apare panoul "Verificare certificat <-> raport": bifa verde = corespunde,
+semn galben = mica diferenta (de obicei o litera/cifra citita gresit), X rosu = diferenta
+serioasa (ex. alt CNP, alta strada - poate fi raportul altui copil).
+Dupa ce te uiti in imagini: "E corect (am verificat)" - sau corectezi campurile.
+Butonul "Certificat <-> raport" (sus) arata lista tuturor copiilor cu nepotriviri.
+Daca pagina urmatoare dupa un certificat e raportul altui copil, apare avertisment.
+Nepotrivirile neverificate sunt amintite la confirmare si la export.
+
+Verificari automate
+-------------------
+- Clasa e comparata cu nivelul si cu varsta copilului (din CNP); tipul scolii cu clasa
+  (gradinita / scoala gimnaziala / liceu); "valabil pana la finalizarea ciclului X" cu nivelul.
+- CNP-ul e citit a doua oara, doar cu cifre; daca cele doua citiri difera, se semnaleaza.
+- Diagnosticul e verificat cu un dictionar de termeni: se corecteaza automat DOAR greselile
+  sigure de OCR (o litera lipsa / in plus, ex. TUBURARE -> TULBURARE); orice alta diferenta
+  e doar semnalata - textul medical nu se schimba fara voi.
+- Aplicatia invata din corecturile voastre: aceeasi corectura facuta de 2 ori se aplica
+  automat data viitoare (marcata cu galben).
+- Data certificatului: aceeasi in tot lotul si nu inaintea datei raportului; acelasi numar
+  la doi copii e semnalat.
+
+- Coloana T = "OM 3124/2017" doar daca pe certificat, la punctul c), "tulburari de
+  invatare" NU e taiat si e BOLD. Taiat sau neselectat -> gol.
+- Certificatul si raportul fiecarui copil sunt legate dupa CNP / nume, nu dupa ordine.
+  Daca lipseste o pagina, apare avertisment, iar copilul e marcat "pagina lipsa".
+- CNP: cifra de control + data nasterii; daca certificatul si raportul difera, se alege
+  cel valid (marcat galben).
+- Adresa: NR., BL., SC., ET., AP. comparate cu raportul; cifrele citite ca litere
+  (ex. "NR. ZI" -> 21) sunt corectate si marcate galben.
+- Casutele bifate (masa/special, zi/domiciliu/spital, CES) sunt citite din imagine.
+- Acelasi copil (acelasi CNP) adaugat de doua ori in lucrare este semnalat.

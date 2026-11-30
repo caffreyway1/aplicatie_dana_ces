@@ -1,0 +1,6 @@
+pymupdf
+pytesseract
+openpyxl
+pillow
+numpy
+customtkinter

@@ -1,0 +1,58 @@
+# Construieste automat installer-ul Windows (CertificateCES_Setup.exe), cu Tesseract + limba romana incluse.
+# Ruleaza la fiecare push pe ramura main sau manual (Actions -> "Build Windows installer" -> Run workflow).
+# Installer-ul apare la Actions -> rularea respectiva -> Artifacts.
+name: Build Windows installer
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Biblioteci Python
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt pyinstaller
+
+      - name: Tesseract OCR + limba romana
+        shell: pwsh
+        run: |
+          choco install tesseract -y --no-progress
+          $t = "C:\Program Files\Tesseract-OCR"
+          Invoke-WebRequest -Uri "https://github.com/tesseract-ocr/tessdata/raw/main/ron.traineddata" -OutFile "$t\tessdata\ron.traineddata"
+          & "$t\tesseract.exe" --list-langs
+
+      - name: Aplicatia (PyInstaller)
+        run: >
+          pyinstaller --noconfirm --clean --windowed --name CertificateCES
+          --collect-all customtkinter
+          --add-data "template.xlsx;." --add-data "scoli.csv;." --add-data "termeni.txt;."
+          app.py
+
+      - name: Copiaza Tesseract langa aplicatie
+        shell: pwsh
+        run: |
+          Copy-Item "C:\Program Files\Tesseract-OCR" "dist\CertificateCES\tesseract" -Recurse
+          Get-ChildItem "dist\CertificateCES\tesseract\tessdata" -Filter *.traineddata |
+            Where-Object { $_.Name -notin @("ron.traineddata", "eng.traineddata", "osd.traineddata") } |
+            Remove-Item
+
+      - name: Installer (Inno Setup)
+        shell: pwsh
+        run: |
+          choco install innosetup -y --no-progress
+          & "C:\Program Files (x86)\Inno Setup 6\ISCC.exe" installer.iss
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: CertificateCES_Setup
+          path: Output/CertificateCES_Setup.exe
